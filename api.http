@@ -1,0 +1,145 @@
+# Test Cases & Test Runs API — REST Client для VS Code
+# Установка: расширение "REST Client" (автор: Huachao Mao)
+# Использование: навести курсор на запрос → нажать "Send Request"
+
+@baseUrl = http://localhost:8080
+@contentType = application/json
+
+# Токен автоматически подставится из ответа логина
+@token = {{login.response.body.token}}
+
+# ID будут автоматически извлекаться из ответов (цепочка запросов)
+@suite_id = {{createSuite.response.body.id}}
+@case_id = {{createCase.response.body.id}}
+@run_id = {{createRun.response.body.id}}
+
+
+# АУТЕНТИФИКАЦИЯ (публичные эндпоинты)
+
+### Регистрация нового пользователя
+# @name register
+POST {{baseUrl}}/auth/register
+Content-Type: {{contentType}}
+
+{
+  "username": "test_manager",
+  "password": "secure12345"
+}
+
+### Логин — токен автоматически сохранится в переменную @token
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: {{contentType}}
+
+{
+  "username": "test_admin",
+  "password": "secure1234"
+}
+
+
+# ТЕСТ-КЕЙСЫ (защищённые эндпоинты)
+
+### Создать тест-кейс с кириллицей 
+# @name createCase
+POST {{baseUrl}}/cases
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "name": "Проверка входа",
+  "steps": "1. Открыть страницу логина\n2. Ввести корректные данные\n3. Нажать Войти",
+  "expected_result": "Пользователь успешно авторизован",
+  "priority": "critical"
+}
+
+### Получить список тест-кейсов (все)
+# @name listCases
+GET {{baseUrl}}/cases
+Authorization: Bearer {{token}}
+
+### Фильтрация: только критичные и активные кейсы
+# @name filterCases
+GET {{baseUrl}}/cases?priority=critical&status=active&page=1&limit=10
+Authorization: Bearer {{token}}
+
+### Пагинация: вторая страница, по 5 элементов
+# @name paginateCases
+GET {{baseUrl}}/cases?page=2&limit=5
+Authorization: Bearer {{token}}
+
+
+# ТЕСТОВЫЕ НАБОРЫ (Suites)
+
+### Создать тестовый набор
+# @name createSuite
+POST {{baseUrl}}/suites
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "name": "Smoke tests",
+  "description": "Базовые проверки перед релизом"
+}
+
+### Получить список наборов
+# @name listSuites
+GET {{baseUrl}}/suites
+Authorization: Bearer {{token}}
+
+### Добавить существующий кейс в набор
+# @name addCaseToSuite
+# Заменить {{suite_id}} и {{case_id}} на реальные UUID из ответов выше,
+# или использовать автоматическую подстановку, если запросы выполнены по порядку
+POST {{baseUrl}}/suites/{{suite_id}}/cases/{{case_id}}
+Authorization: Bearer {{token}}
+
+### Получить все кейсы в наборе
+# @name getSuiteCases
+GET {{baseUrl}}/suites/{{suite_id}}/cases
+Authorization: Bearer {{token}}
+
+
+# ТЕСТОВЫЕ ПРОГОНЫ (Runs) + СТАТИСТИКА
+
+### Создать тестовый прогон из набора
+# @name createRun
+POST {{baseUrl}}/runs?suite_id={{suite_id}}
+Authorization: Bearer {{token}}
+
+### Получить список прогонов
+# @name listRuns
+GET {{baseUrl}}/runs
+Authorization: Bearer {{token}}
+
+### Фильтрация прогонов по статусу
+# @name filterRuns
+GET {{baseUrl}}/runs?status=completed
+Authorization: Bearer {{token}}
+
+### Обновить результат выполнения теста
+# @name updateResult
+POST {{baseUrl}}/runs/{{run_id}}/results/{{case_id}}
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "status": "passed",
+  "comment": "Все шаги выполнены успешно "
+}
+
+### Другие статусы результата:
+### • "failed" — тест упал
+### • "skipped" — тест пропущен
+### • "not_started" — тест ещё не выполнялся
+
+### Получить статистику прогона 
+# @name getStats
+GET {{baseUrl}}/runs/{{run_id}}/stats
+Authorization: Bearer {{token}}
+
+
+# УТИЛИТЫ
+
+### Проверка работоспособности сервера (без аутентификации)
+# @name health
+GET {{baseUrl}}/health

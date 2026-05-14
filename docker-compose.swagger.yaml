@@ -1,0 +1,24 @@
+services:
+  swagger:
+    image: swaggerapi/swagger-ui:latest
+    
+    # Порт на хосте : порт в контейнере
+    # Используем 8081, чтобы не конфликтовать с основным API на 8080
+    ports:
+      - "8081:8080"
+    
+    # Переменные окружения для настройки Swagger UI
+    environment:
+      # Путь к OpenAPI-спецификации внутри контейнера
+      - SWAGGER_JSON=/api/openapi.yaml
+      
+      # Опционально: заголовок страницы в браузере
+      - SWAGGER_UI_TITLE=Test Cases API — Documentation
+
+    # Монтируем текущую директорию в контейнер
+    # Это делает файл openapi.yaml доступным по пути /api/openapi.yaml
+    volumes:
+      - ./:/api:ro  # :ro = read-only, для безопасности
+    
+    # Настройки контейнера
+    restart: unless-stopped
